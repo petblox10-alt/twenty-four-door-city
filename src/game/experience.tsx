@@ -22,12 +22,7 @@ export function VillaExperience(){
  const current=zones[zone]??zones[0];
  return <main className="villa" data-scene-ready={ready?'true':undefined}>
  <div className="world-canvas"><VillageScene zone={zone} zoom={zoom} target={target} found={found} available={available} exploration={exploration} onSelect={select} onArrive={arrive} onReady={()=>setReady(true)}/></div>
- <div className="world-labels">
- {doors.map(door=><Button key={door.day} id={`door-${door.day}`} variant="ghost" className="door-marker" aria-label={`Visitar puerta ${door.day}: ${door.title}`} data-locked={!canOpen(door.day,available,exploration,days)} data-found={found.includes(door.day)} onClick={()=>select(door)}>{String(door.day).padStart(2,'0')}</Button>)}
- {zones.map((item,index)=><span id={`zone-${index}`} key={item.name} className="zone-label">{item.name}</span>)}
- <span id="maia-label" className="zone-label maia-label">Maia</span>
- </div>
- <div className="moon" aria-hidden="true"/>
+ <div className="moon" aria-hidden="true"><span className="moon-halo"/></div>
  <header className="villa-header"><div><div className="brand-eyebrow"><Sparkles size={13}/> Un diciembre para recordar</div><h1 className="brand-name">Villa Medianoche</h1><span className="brand-note">Un pequeño mundo. Solo para ti, Maia.</span></div><div className="top-actions">
  {import.meta.env.DEV&&<Button variant="ghost" className="explore-button" onClick={changeMode}><Compass/>{exploration?'Volver a Maia':'Modo exploración'}</Button>}
  <Button variant="ghost" className="round-tool" title={music?'Silenciar música':'Activar música'} aria-label={music?'Silenciar música':'Activar música'} onClick={()=>setMusic(toggleAudio())}>{music?<Volume2/>:<VolumeX/>}</Button>

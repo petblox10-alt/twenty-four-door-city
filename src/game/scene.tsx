@@ -12,9 +12,10 @@ import pine from '@/assets/models/pine_crooked.glb.asset.json';
 import pumpkin from '@/assets/models/pumpkin.glb.asset.json';
 import maia from '@/assets/models/maia.glb.asset.json';
 import fountain from '@/assets/models/fountain_round_detail.glb.asset.json';
-import { doors, zones, canOpen, entranceOf, type Door } from './world';
+import { doors, zones, canOpen, type Door } from './world';
 import { scenePalette, type Palette } from './palette';
 import { Maia } from './maia';
+import { DoorPlate, WorldLabel, type PlateState } from './plates';
 const models = [house1.url, house2.url, house3.url];
 type Point = [number,number,number];
 function Model({url,height=3,position=[0,0,0],rotation=0,width,tint,palette,illuminated=true}:{url:string;height?:number;position?:Point;rotation?:number;width?:number;tint?:string;palette?:Palette;illuminated?:boolean}) {
@@ -39,25 +40,35 @@ function Road({a,b,p}:{a:[number,number];b:[number,number];p:Palette}) {
 function Lamp({x,z,p}:{x:number;z:number;p:Palette}) {
  return <group position={[x,.15,z]}><mesh position={[0,1,0]}><cylinderGeometry args={[.045,.065,2,6]}/><meshStandardMaterial color={p.roof}/></mesh><mesh position={[0,2.05,0]}><boxGeometry args={[.27,.4,.27]}/><meshStandardMaterial color={p.gold} emissive={p.gold} emissiveIntensity={1.2}/></mesh><mesh position={[0,2.34,0]}><coneGeometry args={[.25,.25,4]}/><meshStandardMaterial color={p.roof}/></mesh><mesh position={[0,.015,0]} rotation={[-Math.PI/2,0,0]}><circleGeometry args={[.65,16]}/><meshBasicMaterial color={p.gold} transparent opacity={.1} depthWrite={false}/></mesh></group>;
 }
+function PathLantern({x,z,p,lit}:{x:number;z:number;p:Palette;lit:boolean}) {
+ return <group position={[x,.1,z]}><mesh position={[0,.45,0]}><cylinderGeometry args={[.03,.045,.9,6]}/><meshStandardMaterial color={p.roof}/></mesh><mesh position={[0,.98,0]}><boxGeometry args={[.19,.26,.19]}/><meshStandardMaterial color={lit?p.gold:p.stone} emissive={p.gold} emissiveIntensity={lit?1.6:0}/></mesh><mesh position={[0,1.17,0]}><coneGeometry args={[.17,.17,4]}/><meshStandardMaterial color={p.roof}/></mesh>{lit&&<mesh position={[0,.012,0]} rotation={[-Math.PI/2,0,0]}><circleGeometry args={[.7,16]}/><meshBasicMaterial color={p.gold} transparent opacity={.16} depthWrite={false}/></mesh>}</group>;
+}
 function Spire({x,z,height,p}:{x:number;z:number;height:number;p:Palette}) {
  return <group position={[x,0,z]} rotation-z={-.035}><Model url={wall.url} height={height} width={1.65} tint={p.wall}/><mesh position={[0,height+1.65,0]} rotation-y={Math.PI/4}><coneGeometry args={[1.5,3.3,4]}/><meshStandardMaterial color={p.roof}/></mesh><mesh position={[0,height+1.72,0]} rotation-y={Math.PI/4}><coneGeometry args={[1.52,3.27,4]}/><meshStandardMaterial color={p.snow}/></mesh><mesh position={[0,height*.65,.83]}><boxGeometry args={[.33,.85,.045]}/><meshStandardMaterial color={p.gold} emissive={p.gold} emissiveIntensity={.7}/></mesh><mesh position={[0,height+3.5,0]}><octahedronGeometry args={[.16]}/><meshStandardMaterial color={p.gold} emissive={p.gold} emissiveIntensity={1}/></mesh></group>;
 }
 function Building({door,p,onSelect,available,found,exploration}:{door:Door;p:Palette;onSelect:(door:Door)=>void;available:number;found:number[];exploration:boolean}) {
- const height=3.1+(door.day%3)*.6;const active=canOpen(door.day,available,exploration,found);
+ const height=3.1+(door.day%3)*.6;const active=canOpen(door.day,available,exploration,found);const state:PlateState=found.includes(door.day)?'found':active?'unlocked':'future';
  return <group position={[door.x,.14,door.z]} onClick={(event:ThreeEvent<MouseEvent>)=>{event.stopPropagation();onSelect(door)}} onPointerOver={()=>{document.body.style.cursor='pointer'}} onPointerOut={()=>{document.body.style.cursor='auto'}}>
   <Model url={models[door.day%3]??house1.url} height={height} width={2.5} palette={p} illuminated={active}/>
   {door.day%3===0&&<group position={[.8,0,-.65]}><Spire x={0} z={0} height={height*.9} p={p}/></group>}
   <mesh position={[0,1,1.27]}><boxGeometry args={[.45,.85,.03]}/><meshStandardMaterial color={active?p.gold:p.roof} emissive={p.gold} emissiveIntensity={active?1.2:0}/></mesh>
   {[-.72,.72].map(x=><mesh key={x} position={[x,2,1.18]}><boxGeometry args={[.38,.5,.035]}/><meshStandardMaterial color={active?p.gold:p.stone} emissive={p.gold} emissiveIntensity={active?.7:0}/></mesh>)}
-  <mesh position={[0,.015,1.8]} rotation={[-Math.PI/2,0,0]}><circleGeometry args={[.8,16]}/><meshBasicMaterial color={p.gold} transparent opacity={active?.12:.035} depthWrite={false}/></mesh>
-
+  <mesh position={[0,.015,1.8]} rotation={[-Math.PI/2,0,0]}><circleGeometry args={[.8,16]}/><meshBasicMaterial color={p.gold} transparent opacity={active?.18:.02} depthWrite={false}/></mesh>
+  <DoorPlate day={door.day} state={state} p={p} position={[0,.52,1.72]}/>
+  <PathLantern x={-1.55} z={1.9} p={p} lit={active}/>
  </group>;
 }
+function flakeTexture() {
+ const canvas=document.createElement('canvas');canvas.width=64;canvas.height=64;const ctx=canvas.getContext('2d');
+ if(ctx){const g=ctx.createRadialGradient(32,32,0,32,32,30);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.4,'rgba(255,255,255,.55)');g.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=g;ctx.fillRect(0,0,64,64)}
+ return new THREE.CanvasTexture(canvas);
+}
 function Snow({p}:{p:Palette}) {
- const ref=useRef<THREE.Points>(null);
- const positions=useMemo(()=>{let seed=123;const a=new Float32Array(420*3);for(let i=0;i<a.length;i++){seed=seed*16807%2147483647;a[i]=(seed/2147483647-.5)*65}return a},[]);
- useFrame((_,delta)=>{const obj=ref.current;if(!obj)return;const attr=obj.geometry.getAttribute('position');for(let i=0;i<attr.count;i++){let y=attr.getY(i)-Math.min(delta,.05)*.7;if(y<0)y=22;attr.setY(i,y)}attr.needsUpdate=true});
- return <points ref={ref}><bufferGeometry><bufferAttribute attach="attributes-position" args={[positions,3]}/></bufferGeometry><pointsMaterial size={.055} color={p.snow} transparent opacity={.6} depthWrite={false}/></points>;
+ const ref=useRef<THREE.Points>(null);const count=700;
+ const flake=useMemo(()=>flakeTexture(),[]);useEffect(()=>()=>flake.dispose(),[flake]);
+ const {positions,phase}=useMemo(()=>{let seed=123;const a=new Float32Array(count*3);const ph=new Float32Array(count);for(let i=0;i<a.length;i++){seed=seed*16807%2147483647;a[i]=(seed/2147483647-.5)*65;if(i%3===1)a[i]=(seed/2147483647)*22}for(let i=0;i<count;i++){seed=seed*16807%2147483647;ph[i]=seed/2147483647*Math.PI*2}return {positions:a,phase:ph}},[]);
+ useFrame((state,delta)=>{const obj=ref.current;if(!obj)return;const attr=obj.geometry.getAttribute('position');const dt=Math.min(delta,.05);const t=state.clock.elapsedTime;for(let i=0;i<attr.count;i++){let y=attr.getY(i)-dt*(.55+(i%5)*.08);if(y<0)y=22;attr.setY(i,y);attr.setX(i,attr.getX(i)+Math.sin(t*.6+(phase[i]??0))*dt*.35)}attr.needsUpdate=true});
+ return <points ref={ref} frustumCulled={false}><bufferGeometry><bufferAttribute attach="attributes-position" args={[positions,3]}/></bufferGeometry><pointsMaterial map={flake} size={.32} sizeAttenuation color={p.snow} transparent opacity={.85} alphaTest={.01} depthWrite={false}/></points>;
 }
 export type SceneProps = { zone:number; zoom:number; target:Door|null; found:number[]; available:number; exploration:boolean; onSelect:(door:Door)=>void; onArrive:(door:Door)=>void; onReady:()=>void };
 function LoadedModels({children,onReady}:{children:React.ReactNode;onReady:()=>void}) {
@@ -78,25 +89,7 @@ function World(props:SceneProps & {p:Palette}) {
   focus.current.lerp(desired,1-Math.exp(-3*dt));
   state.camera.position.copy(focus.current).add(new THREE.Vector3(32,32,38));state.camera.lookAt(focus.current);
    if(state.camera instanceof THREE.OrthographicCamera){const base=state.size.width<700?10:Math.min(state.size.width/62,state.size.height/48);const zoom=base*props.zoom*(wide?1:1.3);state.camera.zoom=THREE.MathUtils.damp(state.camera.zoom,zoom,4,dt);state.camera.updateProjectionMatrix()}
-   // Project only after both camera matrices match the frame about to be drawn.
    state.camera.updateMatrixWorld();
-   const canvasRect=state.gl.domElement.getBoundingClientRect();
-   const protectedRects=Array.from(document.querySelectorAll('.villa-header > div,.progress-panel,.scene-caption,.location-controls,.district-nav,.villa-footer')).map(element=>element.getBoundingClientRect());
-   const project=(id:string,x:number,y:number,z:number)=>{
-    const element=document.getElementById(id);if(!element)return;
-    const v=new THREE.Vector3(x,y,z).project(state.camera);
-    const sx=(v.x+1)*state.size.width/2,sy=(-v.y+1)*state.size.height/2;
-    const feet=id==='maia-label';
-    element.style.transform=`translate(${sx}px,${sy+(feet?9:0)}px) translate(-50%,${feet?'0':'-100%'})`;
-    const width=element.offsetWidth,height=element.offsetHeight;
-    const left=canvasRect.left+sx-width/2,top=canvasRect.top+sy+(feet?9:-height);
-    const covered=protectedRects.some(rect=>left<rect.right+8&&left+width>rect.left-8&&top<rect.bottom+8&&top+height>rect.top-8);
-    element.style.visibility=v.z<-1||v.z>1||left<canvasRect.left||left+width>canvasRect.right||top<canvasRect.top||top+height>canvasRect.bottom||covered?'hidden':'visible';
-    if(import.meta.env.DEV){element.dataset['projectedX']=String(sx);element.dataset['projectedY']=String(sy);}
-   };
-   doors.forEach(door=>{const entrance=entranceOf(door);project(`door-${door.day}`,entrance.x,entrance.y,entrance.z)});
-   zones.forEach((zone,index)=>project(`zone-${index}`,zone.x,.15,zone.z+5.3));
-   if(obj)project('maia-label',obj.position.x,.18,obj.position.z);
  });
  return <>
  <OrthographicCamera makeDefault position={[32,32,38]} zoom={22} near={.1} far={180}/>
@@ -131,6 +124,7 @@ function World(props:SceneProps & {p:Palette}) {
  </group>
  <group position={[18,.2,0]}><mesh receiveShadow><boxGeometry args={[5,.3,2.4]}/><meshStandardMaterial color={p.wall}/></mesh>{[-1,1].map(z=><mesh key={z} position={[0,.65,z]}><boxGeometry args={[5,.08,.1]}/><meshStandardMaterial color={p.roof}/></mesh>)}</group>
  {[-15,-9,-4,4,9,14].map((x,i)=><Lamp key={i} x={x} z={1.15} p={p}/>)}
+ {zones.map((zone,i)=><WorldLabel key={zone.name} text={zone.name} position={[zone.x,.35,zone.z+5.3]} p={p} height={.85}/>)}
  <Snow p={p}/>
  </>;
 }
