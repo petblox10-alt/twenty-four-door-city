@@ -35,3 +35,5 @@ use the editor.
 - Persist journey progress through server-issued 256-bit bearer capabilities stored in this browser; hash capabilities in the database and validate them before any privileged read or write, avoiding account registration.
 - Exploration is an isolated client-only preview of narrative content; never call production discovery writes from exploration.
 - Project 3D positions into one DOM label overlay rather than Drei Html roots, avoiding React 19 synchronous-root unmount errors during scene updates.
+- Update camera view and projection matrices before projecting every entrance, district and feet label; suppress labels under protected interface regions so zoom never detaches or obscures them. Development labels expose projectedX/projectedY data for verification.
+- Customize Maia through a cloned imported character rig and a separate textured garment module; retain the source model and switch existing idle/walk clips without per-frame React state.

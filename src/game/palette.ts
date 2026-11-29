@@ -9,6 +9,6 @@ export function scenePalette() {
   const pixel=context.getImageData(0,0,1,1).data;
   return `rgb(${pixel[0] ?? 0},${pixel[1] ?? 0},${pixel[2] ?? 0})`;
  };
- return {snow:color('snow'),stone:color('stone'),roof:color('roof'),wine:color('wine'),gold:color('gold'),wall:color('wall'),tree:color('tree'),water:color('water'),sky:color('sky'),blue:color('blue')};
+  return {snow:color('snow'),stone:color('stone'),roof:color('roof'),wine:color('wine'),gold:color('gold'),wall:color('wall'),tree:color('tree'),water:color('water'),sky:color('sky'),blue:color('blue'),skin:color('skin'),copper:color('copper'),rose:color('rose'),mustard:color('mustard'),turquoise:color('turquoise'),stitch:color('stitch')};
 }
 export type Palette = ReturnType<typeof scenePalette>;

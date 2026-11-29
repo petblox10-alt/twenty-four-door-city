@@ -193,6 +193,14 @@
  --scene-water: oklch(.45 .065 245);
  --scene-sky: oklch(.21 .045 265);
  --scene-blue: oklch(.68 .045 220);
+ --scene-skin: oklch(.82 .055 210);
+ --scene-copper: oklch(.5 .16 35);
+ --scene-rose: oklch(.65 .1 355);
+ --scene-mustard: oklch(.72 .12 85);
+ --scene-turquoise: oklch(.65 .1 190);
+ --scene-stitch: oklch(.17 .012 270);
+ --scrim-corner: radial-gradient(ellipse at center,color-mix(in oklab,var(--night) 94%,transparent),color-mix(in oklab,var(--night) 55%,transparent) 65%,transparent);
+ --shadow-plate: 0 0 12px color-mix(in oklab,var(--gold) 28%,transparent),0 3px 6px var(--night);
 }
 body { font-family: var(--font-sans); margin:0; letter-spacing:0; }
 .villa {position:relative;width:100%;height:100svh;min-height:640px;overflow:hidden;background:var(--night);}
@@ -213,7 +221,7 @@ body { font-family: var(--font-sans); margin:0; letter-spacing:0; }
 .star-line {display:flex;gap:8px;align-items:center;color:var(--gold);font-size:10px;}
 .progress-track {height:2px;background:var(--muted);margin:13px 0 11px;}
 .progress-track progress {width:100%;height:2px;accent-color:var(--gold);display:block;}
-.scene-caption {position:absolute;z-index:4;left:42px;bottom:159px;max-width:280px;pointer-events:none;}
+.scene-caption {position:absolute;z-index:7;left:42px;bottom:159px;max-width:280px;pointer-events:none;}
 .scene-caption h2 {font-family:var(--font-display);font-size:29px;font-weight:500;margin:8px 0;}
 .scene-caption p {font-size:11px;color:var(--muted-foreground);line-height:1.8;margin:0;}
 .location-controls {position:absolute;right:42px;bottom:159px;z-index:5;display:flex;flex-direction:column;gap:8px;}
@@ -225,10 +233,10 @@ body { font-family: var(--font-sans); margin:0; letter-spacing:0; }
 .district-button small {font-size:8px;color:var(--muted-foreground);}
 .villa-footer {position:absolute;bottom:13px;left:42px;right:42px;display:flex;justify-content:space-between;z-index:6;color:var(--muted-foreground);font-size:9px;}
 .footer-dedication {display:flex;gap:6px;align-items:center;}
-.door-marker {font-family:var(--font-display);font-size:14px;width:28px;height:33px;display:flex;align-items:center;justify-content:center;background:var(--night);color:var(--gold);border:1px solid var(--gold);border-radius:14px 14px 3px 3px;box-shadow:var(--shadow-panel);cursor:pointer;transition:transform .2s;}
-.door-marker[data-locked=true] {color:var(--muted-foreground);border-color:var(--muted-foreground);opacity:.8;}
-.door-marker[data-found=true] {background:var(--gold);color:var(--night);}
-.door-marker:hover {transform:translateY(-3px);}
+.door-marker {font-family:var(--font-display);font-size:15px;font-weight:600;width:30px;height:31px;padding:0;display:flex;align-items:center;justify-content:center;background:var(--night);color:var(--gold);border:1px solid var(--gold);border-radius:45% 45% 4px 4px;box-shadow:var(--shadow-plate);cursor:pointer;transition:background-color .2s,color .2s;outline:1px dashed color-mix(in oklab,var(--gold) 45%,transparent);outline-offset:-4px;}
+.door-marker[data-locked=true] {color:var(--muted-foreground);border-color:color-mix(in oklab,var(--gold) 35%,var(--night));opacity:.7;box-shadow:none;outline-color:var(--border);}
+.door-marker[data-found=true] {background:var(--gold);color:var(--night);outline-color:var(--night);}
+.door-marker:hover {background:var(--accent);color:var(--gold);}
 .zone-label {font-family:var(--font-display);font-size:18px;color:var(--foreground);white-space:nowrap;text-shadow:0 2px 8px var(--night);pointer-events:none;}
 .invitation-shade {position:absolute;z-index:9;inset:0;background:color-mix(in oklab,var(--night) 35%,transparent);display:flex;align-items:center;justify-content:center;backdrop-filter:blur(2px);}
 .invitation {text-align:center;max-width:570px;padding:35px 28px;animation:reveal 1s ease both;}
@@ -256,7 +264,7 @@ body { font-family: var(--font-sans); margin:0; letter-spacing:0; }
 .collection-day[data-found=true] {color:var(--gold);border-color:var(--gold);}
 .preview-note {font-size:10px;color:var(--muted-foreground);margin-top:20px;}
 .toast-note {position:absolute;z-index:12;left:50%;bottom:145px;transform:translateX(-50%);font-size:12px;text-align:center;padding:12px 22px;background:var(--card);border:1px solid var(--border);color:var(--foreground);border-radius:4px;max-width:90%;}
-.moon {position:absolute;top:130px;left:82px;width:95px;height:95px;border-radius:50%;background:var(--foreground);box-shadow:0 0 60px color-mix(in oklab,var(--gold) 13%,transparent);opacity:.85;pointer-events:none;z-index:1;overflow:hidden;}
+.moon {position:absolute;top:130px;left:82px;width:95px;height:95px;border-radius:50%;background:var(--foreground);box-shadow:0 0 35px color-mix(in oklab,var(--foreground) 18%,transparent),0 0 85px color-mix(in oklab,var(--gold) 16%,transparent);opacity:.85;pointer-events:none;z-index:1;overflow:hidden;}
 .moon::before {content:'';position:absolute;inset:0;background:radial-gradient(circle at 30% 35%,color-mix(in oklab,var(--muted-foreground) 25%,transparent) 0 11%,transparent 12%),radial-gradient(circle at 65% 60%,color-mix(in oklab,var(--muted-foreground) 20%,transparent) 0 17%,transparent 18%),radial-gradient(circle at 42% 77%,color-mix(in oklab,var(--muted-foreground) 20%,transparent) 0 7%,transparent 8%);}
 @keyframes reveal {from {opacity:0;transform:translateY(18px)}to {opacity:1;transform:translateY(0)}}
 @media(min-height:1000px) {.moon {top:14%;}.villa-header {padding-top:40px;}}
@@ -268,3 +276,8 @@ body { font-family: var(--font-sans); margin:0; letter-spacing:0; }
 .world-labels {position:absolute;inset:0;z-index:3;pointer-events:none;}
 .world-labels > * {position:absolute;left:0;top:0;visibility:hidden;}
 .world-labels .door-marker {pointer-events:auto;}
+.villa-header {z-index:7;}
+.villa-header > div,.scene-caption,.progress-panel {isolation:isolate;}
+.villa-header > div::before,.scene-caption::before,.progress-panel::before {content:'';position:absolute;inset:-25px -30px;z-index:-1;background:var(--scrim-corner);pointer-events:none;}
+.zone-label {font-size:15px;line-height:1.2;letter-spacing:0;background:color-mix(in oklab,var(--night) 55%,transparent);padding:3px 8px;border-radius:3px;}
+.maia-label {font-size:14px;color:var(--gold);background:var(--night);border-bottom:1px solid var(--gold);padding:2px 9px;}

@@ -11,11 +11,12 @@ const names = ['La primera luz','El correo de medianoche','Un pequeño universo'
 const types = ['letter','story','question','challenge'] as const;
 export const doors = Array.from({ length: 24 }, (_, i) => {
   const zone = Math.floor(i / 4); const center = zones[zone] ?? zones[0];
-  const offsets = [[-3, -3], [3, -3], [-3, 3], [3, 3]];
+   const offsets = [[-3, 3], [-3, -3], [3, -3], [3, 3]];
   const offset = offsets[i % 4] ?? [0,0];
   return { day: i + 1, zone, title: names[i] ?? 'Una sorpresa', kind: types[i % 4] ?? 'letter', x: center.x + (offset[0] ?? 0), z: center.z + (offset[1] ?? 0) };
 });
 export type Door = typeof doors[number];
+export function entranceOf(door: Door) { return { x: door.x, y: .32, z: door.z + 1.65 }; }
 export function unlockedDay(now: Date) {
   const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lima', year:'numeric', month:'numeric',day:'numeric' }).formatToParts(now);
   const value = (name: string) => Number(parts.find(p => p.type === name)?.value ?? 0);

@@ -12,18 +12,20 @@ import pine from '@/assets/models/pine_crooked.glb.asset.json';
 import pumpkin from '@/assets/models/pumpkin.glb.asset.json';
 import maia from '@/assets/models/maia.glb.asset.json';
 import fountain from '@/assets/models/fountain_round_detail.glb.asset.json';
-import { doors, zones, canOpen, type Door } from './world';
+import { doors, zones, canOpen, entranceOf, type Door } from './world';
 import { scenePalette, type Palette } from './palette';
+import { Maia } from './maia';
 const models = [house1.url, house2.url, house3.url];
 type Point = [number,number,number];
-function Model({url,height=3,position=[0,0,0],rotation=0,width,tint,palette}:{url:string;height?:number;position?:Point;rotation?:number;width?:number;tint?:string;palette?:Palette}) {
+function Model({url,height=3,position=[0,0,0],rotation=0,width,tint,palette,illuminated=true}:{url:string;height?:number;position?:Point;rotation?:number;width?:number;tint?:string;palette?:Palette;illuminated?:boolean}) {
  const {scene}=useGLTF(url);
  const object=useMemo(()=>{
   const result=clone(scene); const box=new THREE.Box3().setFromObject(result);const size=box.getSize(new THREE.Vector3());const center=box.getCenter(new THREE.Vector3());
   result.position.set(-center.x,-box.min.y,-center.z);const root=new THREE.Group();root.add(result);const factor=height/Math.max(size.y,.01);root.scale.set(width ? width/Math.max(size.x,.01) : factor,factor,factor);
   result.traverse(child=>{if(child instanceof THREE.Mesh){child.castShadow=true;child.receiveShadow=true; const list=Array.isArray(child.material)?child.material:[child.material];const materials=list.map(original=>{const material=original.clone();if(material instanceof THREE.MeshStandardMaterial){material.roughness=.86;if(tint){material.map=null;material.color.set(tint);}if(palette){const name=material.name.toLowerCase();if(name.includes('window')){material.color.set(palette.gold);material.emissive.set(palette.gold);material.emissiveIntensity=.8;}else if(name.includes('rooftile'))material.color.set(palette.snow);else if(name.includes('plaster')||name==='beige')material.color.set(palette.wall);else if(name.includes('stone'))material.color.set(palette.stone);else if(name.includes('wood'))material.color.set(palette.roof);}}return material});const first=materials[0];if(first)child.material=Array.isArray(child.material)?materials:first;}});
+   result.traverse(child=>{if(child instanceof THREE.Mesh&&palette&&!illuminated){const materials=Array.isArray(child.material)?child.material:[child.material];materials.forEach(material=>{if(material instanceof THREE.MeshStandardMaterial&&material.name.toLowerCase().includes('window')){material.color.set(palette.stone);material.emissiveIntensity=0;}})}});
   return root;
- },[scene,height,width,tint,palette]);
+  },[scene,height,width,tint,palette,illuminated]);
  return <primitive object={object} position={position} rotation-y={rotation}/>;
 }
 function texture(color:string,kind:'snow'|'stone') {
@@ -43,10 +45,10 @@ function Spire({x,z,height,p}:{x:number;z:number;height:number;p:Palette}) {
 function Building({door,p,onSelect,available,found,exploration}:{door:Door;p:Palette;onSelect:(door:Door)=>void;available:number;found:number[];exploration:boolean}) {
  const height=3.1+(door.day%3)*.6;const active=canOpen(door.day,available,exploration,found);
  return <group position={[door.x,.14,door.z]} onClick={(event:ThreeEvent<MouseEvent>)=>{event.stopPropagation();onSelect(door)}} onPointerOver={()=>{document.body.style.cursor='pointer'}} onPointerOut={()=>{document.body.style.cursor='auto'}}>
-  <Model url={models[door.day%3]??house1.url} height={height} width={2.5} rotation={door.day%2?0:Math.PI} palette={p}/>
+  <Model url={models[door.day%3]??house1.url} height={height} width={2.5} palette={p} illuminated={active}/>
   {door.day%3===0&&<group position={[.8,0,-.65]}><Spire x={0} z={0} height={height*.9} p={p}/></group>}
-  <mesh position={[0,1,1.27]}><boxGeometry args={[.45,.85,.03]}/><meshStandardMaterial color={p.gold} emissive={p.gold} emissiveIntensity={active?1.2:.3}/></mesh>
-  {[-.72,.72].map(x=><mesh key={x} position={[x,2,1.18]}><boxGeometry args={[.38,.5,.035]}/><meshStandardMaterial color={p.gold} emissive={p.gold} emissiveIntensity={.7}/></mesh>)}
+  <mesh position={[0,1,1.27]}><boxGeometry args={[.45,.85,.03]}/><meshStandardMaterial color={active?p.gold:p.roof} emissive={p.gold} emissiveIntensity={active?1.2:0}/></mesh>
+  {[-.72,.72].map(x=><mesh key={x} position={[x,2,1.18]}><boxGeometry args={[.38,.5,.035]}/><meshStandardMaterial color={active?p.gold:p.stone} emissive={p.gold} emissiveIntensity={active?.7:0}/></mesh>)}
   <mesh position={[0,.015,1.8]} rotation={[-Math.PI/2,0,0]}><circleGeometry args={[.8,16]}/><meshBasicMaterial color={p.gold} transparent opacity={active?.12:.035} depthWrite={false}/></mesh>
 
  </group>;
@@ -64,23 +66,37 @@ function LoadedModels({children,onReady}:{children:React.ReactNode;onReady:()=>v
  return <>{children}</>;
 }
 function World(props:SceneProps & {p:Palette}) {
- const {p}=props;const player=useRef<THREE.Group>(null);const path=useRef<{x:number;z:number}[]>([]);const walking=useRef<Door|null>(null);const oldZone=useRef(0);const focus=useRef(new THREE.Vector3(0,0,-8));const ready=useRef(false);
+  const {p}=props;const player=useRef<THREE.Group>(null);const path=useRef<{x:number;z:number}[]>([]);const walking=useRef<Door|null>(null);const moving=useRef(false);const oldZone=useRef(0);const focus=useRef(new THREE.Vector3(0,0,-8));
  const map=useMemo(()=>texture(p.snow,'snow'),[p.snow]);useEffect(()=>()=>map.dispose(),[map]);
  useEffect(()=>{const door=props.target;if(!door || !player.current)return;const previous=zones[oldZone.current]??zones[0];const next=zones[door.zone]??zones[0];const pos=player.current.position;path.current=[{x:previous.x,z:pos.z},{x:previous.x,z:previous.z},{x:0,z:previous.z},{x:0,z:next.z},{x:next.x,z:next.z},{x:door.x,z:next.z},{x:door.x,z:door.z+2}];walking.current=door;oldZone.current=door.zone},[props.target]);
  useFrame((state,delta)=>{
   const dt=Math.min(delta,.05);const obj=player.current;const waypoint=path.current[0];
+   moving.current=Boolean(waypoint);
   if(obj&&waypoint){const dx=waypoint.x-obj.position.x,dz=waypoint.z-obj.position.z;const length=Math.hypot(dx,dz);if(length<.12){obj.position.set(waypoint.x,.18,waypoint.z);path.current.shift();if(path.current.length===0&&walking.current){props.onArrive(walking.current);walking.current=null}}else{const step=Math.min(length,dt*8);obj.position.x+=dx/length*step;obj.position.z+=dz/length*step;obj.rotation.y=Math.atan2(dx,dz);obj.position.y=.18+Math.sin(state.clock.elapsedTime*14)*.025}}
   const district=zones[props.zone]??zones[0];const wide=props.zone===0;
   const desired=new THREE.Vector3(wide?0:district.x,0,wide?-8:district.z);
   focus.current.lerp(desired,1-Math.exp(-3*dt));
   state.camera.position.copy(focus.current).add(new THREE.Vector3(32,32,38));state.camera.lookAt(focus.current);
-  state.camera.updateMatrixWorld();
-  const project=(id:string,x:number,y:number,z:number)=>{const element=document.getElementById(id);if(!element)return;const v=new THREE.Vector3(x,y,z).project(state.camera);element.style.transform=`translate(-50%,-50%) translate(${(v.x+1)*state.size.width/2}px,${(-v.y+1)*state.size.height/2}px)`;element.style.visibility=v.z>1?'hidden':'visible';};
-  doors.forEach(door=>project(`door-${door.day}`,door.x,4.15+(door.day%3)*.6,door.z));
-  zones.forEach((zone,index)=>project(`zone-${index}`,zone.x,.5,zone.z+5.3));
-  if(obj)project('maia-label',obj.position.x,1.8,obj.position.z);
-
-  if(state.camera instanceof THREE.OrthographicCamera){const base=state.size.width<700?19:Math.min(state.size.width/56,state.size.height/43);const zoom=base*props.zoom*(wide?1:1.3);state.camera.zoom=THREE.MathUtils.damp(state.camera.zoom,zoom,4,dt);state.camera.updateProjectionMatrix()}
+   if(state.camera instanceof THREE.OrthographicCamera){const base=state.size.width<700?10:Math.min(state.size.width/62,state.size.height/48);const zoom=base*props.zoom*(wide?1:1.3);state.camera.zoom=THREE.MathUtils.damp(state.camera.zoom,zoom,4,dt);state.camera.updateProjectionMatrix()}
+   // Project only after both camera matrices match the frame about to be drawn.
+   state.camera.updateMatrixWorld();
+   const canvasRect=state.gl.domElement.getBoundingClientRect();
+   const protectedRects=Array.from(document.querySelectorAll('.villa-header > div,.progress-panel,.scene-caption,.location-controls,.district-nav,.villa-footer')).map(element=>element.getBoundingClientRect());
+   const project=(id:string,x:number,y:number,z:number)=>{
+    const element=document.getElementById(id);if(!element)return;
+    const v=new THREE.Vector3(x,y,z).project(state.camera);
+    const sx=(v.x+1)*state.size.width/2,sy=(-v.y+1)*state.size.height/2;
+    const feet=id==='maia-label';
+    element.style.transform=`translate(${sx}px,${sy+(feet?9:0)}px) translate(-50%,${feet?'0':'-100%'})`;
+    const width=element.offsetWidth,height=element.offsetHeight;
+    const left=canvasRect.left+sx-width/2,top=canvasRect.top+sy+(feet?9:-height);
+    const covered=protectedRects.some(rect=>left<rect.right+8&&left+width>rect.left-8&&top<rect.bottom+8&&top+height>rect.top-8);
+    element.style.visibility=v.z<-1||v.z>1||left<canvasRect.left||left+width>canvasRect.right||top<canvasRect.top||top+height>canvasRect.bottom||covered?'hidden':'visible';
+    if(import.meta.env.DEV){element.dataset['projectedX']=String(sx);element.dataset['projectedY']=String(sy);}
+   };
+   doors.forEach(door=>{const entrance=entranceOf(door);project(`door-${door.day}`,entrance.x,entrance.y,entrance.z)});
+   zones.forEach((zone,index)=>project(`zone-${index}`,zone.x,.15,zone.z+5.3));
+   if(obj)project('maia-label',obj.position.x,.18,obj.position.z);
  });
  return <>
  <OrthographicCamera makeDefault position={[32,32,38]} zoom={22} near={.1} far={180}/>
@@ -106,7 +122,7 @@ function World(props:SceneProps & {p:Palette}) {
  {[-16,-13,-8,-4,5,8,13].map((x,i)=><Model key={x} url={pine.url} height={2.3+(i%3)} position={[x,.1,7+(i%2)*2]} tint={p.tree}/>)}
  {[[-13,-7],[-9,-17],[-5,-10],[5,-17],[14,-17],[14,5]].map(([x,z],i)=><Model key={i} url={tree.url} height={3.4} position={[x??0,.1,z??0]} tint={p.roof}/>)}
  {[[-10,5],[-5,0],[5,0],[12,5]].map(([x,z],i)=><Model key={i} url={pumpkin.url} height={.45} position={[x??0,.1,z??0]}/>)}
- <group ref={player} position={[0,.18,5]}><Model url={maia.url} height={1.15}/></group>
+  <group ref={player} position={[0,.18,5]}><Maia p={p} moving={moving}/></group>
  </LoadedModels></Suspense>
  <group position={[0,.18,0]}>
  {[0,1,2].map(i=><mesh key={i} position={[0,1.2+i*.9,0]}><coneGeometry args={[2-i*.5,2.3,9]}/><meshStandardMaterial color={p.tree}/></mesh>)}
