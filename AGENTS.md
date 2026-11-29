@@ -28,3 +28,10 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Villa experience architecture
+- Keep calendar rules and district data in pure TypeScript, separate from the Three.js drawing layer, so Lima-time rules can be tested independently.
+- Mount the isometric experience on the client-only index route; browser audio and canvas textures initialize only after mount.
+- Persist journey progress through server-issued 256-bit bearer capabilities stored in this browser; hash capabilities in the database and validate them before any privileged read or write, avoiding account registration.
+- Exploration is an isolated client-only preview of narrative content; never call production discovery writes from exploration.
+- Project 3D positions into one DOM label overlay rather than Drei Html roots, avoiding React 19 synchronous-root unmount errors during scene updates.

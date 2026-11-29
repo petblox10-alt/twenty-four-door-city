@@ -1,23 +1,15 @@
-import { createFileRoute } from "@tanstack/react-router";
-
-// The home route ships no og:image, so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
-export const Route = createFileRoute("/")({
-  component: Index,
+import { createFileRoute } from '@tanstack/react-router';
+import { VillaExperience } from '@/game/experience';
+export const Route = createFileRoute('/')({
+ ssr:false,
+ head:()=>({meta:[
+ {title:'Villa Medianoche · Un diciembre para Maia'},
+ {name:'description',content:'Un pueblo mágico bajo la luna. Veinticuatro días, pequeños secretos y un cielo compartido para Maia.'},
+ {property:'og:title',content:'Villa Medianoche · Un diciembre para Maia'},
+ {property:'og:description',content:'Una invitación a descubrir un pequeño mundo navideño creado con amor para Maia.'},
+ {property:'og:type',content:'website'},
+ {name:'twitter:card',content:'summary_large_image'},
+ {name:'robots',content:'noindex, nofollow'},
+ ]}),
+ component:VillaExperience,
 });
-
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
-function Index() {
-  return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
-    </div>
-  );
-}
